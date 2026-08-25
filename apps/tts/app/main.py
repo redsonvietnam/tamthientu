@@ -1,7 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.api import health, tts, voices
 from app.config import get_settings
-from app.api import health, voices, tts
 
 settings = get_settings()
 

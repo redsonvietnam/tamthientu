@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, status
+
+from app.models.tts import TTSErrorResponse, TTSRequest, TTSResponse
 from app.services.tts_service import TTSService, TTSServiceError
-from app.models.tts import TTSRequest, TTSResponse, TTSErrorResponse
 
 router = APIRouter(tags=["tts"])
 tts_service = TTSService()
@@ -24,4 +25,4 @@ async def synthesize(request: TTSRequest):
         raise HTTPException(
             status_code=status_code,
             detail={"error": {"code": e.code, "message": e.message}}
-        )
+        ) from None

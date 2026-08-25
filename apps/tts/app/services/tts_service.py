@@ -1,12 +1,10 @@
 import asyncio
 import base64
-import tempfile
 import os
-from pathlib import Path
-from typing import List
+import tempfile
 
 from app.config import get_settings
-from app.models.tts import TTSVoice, TTSRequest, TTSResponse
+from app.models.tts import TTSRequest, TTSResponse, TTSVoice
 
 
 class TTSServiceError(Exception):
@@ -19,7 +17,7 @@ class TTSServiceError(Exception):
 class TTSService:
     def __init__(self):
         self.settings = get_settings()
-        self._voices_cache: List[TTSVoice] | None = None
+        self._voices_cache: list[TTSVoice] | None = None
 
     async def synthesize(self, request: TTSRequest) -> TTSResponse:
         """Synthesize text to speech using edge-tts CLI"""
@@ -44,14 +42,14 @@ class TTSService:
                     proc.communicate(),
                     timeout=self.settings.edge_tts_timeout
                 )
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 proc.kill()
                 await proc.communicate()
-                raise TTSServiceError("TTS_TIMEOUT", "Edge TTS synthesis timed out")
+                raise TTSServiceError("TTS_TIMEOUT", "Edge TTS synthesis timed out") from None
 
             if proc.returncode != 0:
                 error_msg = stderr.decode() if stderr else "Unknown error"
-                raise TTSServiceError("TTS_FAILED", f"Edge TTS failed: {error_msg}")
+                raise TTSServiceError("TTS_FAILED", f"Edge TTS failed: {error_msg}") from None
 
             # Read and encode audio
             with open(tmp_path, "rb") as wf:
@@ -62,9 +60,9 @@ class TTSService:
         except TTSServiceError:
             raise
         except FileNotFoundError:
-            raise TTSServiceError("TTS_BINARY_NOT_FOUND", "edge-tts not installed. Run: pip install edge-tts")
+            raise TTSServiceError("TTS_BINARY_NOT_FOUND", "edge-tts not installed. Run: pip install edge-tts") from None
         except Exception as e:
-            raise TTSServiceError("TTS_INTERNAL_ERROR", f"Internal error: {str(e)}")
+            raise TTSServiceError("TTS_INTERNAL_ERROR", f"Internal error: {str(e)}") from None
         finally:
             if tmp_path and os.path.exists(tmp_path):
                 try:
@@ -72,7 +70,7 @@ class TTSService:
                 except OSError:
                     pass
 
-    async def list_voices(self) -> List[TTSVoice]:
+    async def list_voices(self) -> list[TTSVoice]:
         """List available Vietnamese voices from edge-tts"""
         if self._voices_cache is not None:
             return self._voices_cache
@@ -117,19 +115,19 @@ class TTSService:
             return vi_voices
 
         except FileNotFoundError:
-            raise TTSServiceError("TTS_BINARY_NOT_FOUND", "edge-tts not installed")
+            raise TTSServiceError("TTS_BINARY_NOT_FOUND", "edge-tts not installed") from None
         except TTSServiceError:
             raise
         except Exception as e:
-            raise TTSServiceError("TTS_INTERNAL_ERROR", f"Failed to list voices: {str(e)}")
+            raise TTSServiceError("TTS_INTERNAL_ERROR", f"Failed to list voices: {str(e)}") from None
 
-    def _parse_voices_output(self, output: str) -> List[TTSVoice]:
+    def _parse_voices_output(self, output: str) -> list[TTSVoice]:
         """Parse edge-tts --list-voices output"""
-        voices: List[TTSVoice] = []
+        voices: list[TTSVoice] = []
         lines = output.strip().split('\n')
 
         for line in lines:
-            if not line.strip() or not 'vi-' in line:
+            if not line.strip() or 'vi-' not in line:
                 continue
 
             # Format: "vi-VN-HoaiMyNeural (vi-VN, Female)"
@@ -140,7 +138,7 @@ class TTSService:
             voice_id = parts[0]
             # Parse locale and gender from parentheses
             locale = "vi-VN"
-            gender: TTSVoice['gender'] = "neutral"
+            gender: TTSVoice['gender'] = "neutral"  # noqa: UP037
             name = voice_id
 
             # Try to extract more info from the line
