@@ -2,6 +2,20 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+# Canonical supported voice registry
+SUPPORTED_VOICES = frozenset({
+    "vi-VN-HoaiMyNeural",
+    "vi-VN-NamMinhNeural",
+})
+
+DEFAULT_VOICE = "vi-VN-HoaiMyNeural"
+
+
+def validate_voice(voice: str) -> None:
+    """Validate that the voice is supported."""
+    if voice not in SUPPORTED_VOICES:
+        raise ValueError(f"Voice '{voice}' is not supported. Supported voices: {', '.join(sorted(SUPPORTED_VOICES))}")
+
 
 class TTSVoice(BaseModel):
     id: str = Field(..., description="Voice identifier, e.g., vi-VN-HoaiMyNeural")
@@ -13,7 +27,7 @@ class TTSVoice(BaseModel):
 
 class TTSRequest(BaseModel):
     text: str = Field(..., min_length=1, max_length=5000, description="Text to synthesize")
-    voice: str = Field(default="vi-VN-HoaiMyNeural", description="Voice ID to use")
+    voice: str = Field(default=DEFAULT_VOICE, description="Voice ID to use")
 
 
 class TTSResponse(BaseModel):

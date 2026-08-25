@@ -28,7 +28,7 @@ app.include_router(tts.router, prefix="/api")
 
 
 @app.get("/")
-async def root():
+async def root() -> dict[str, str]:
     return {
         "name": "Tam Thiên Tự TTS API",
         "version": "0.1.0",

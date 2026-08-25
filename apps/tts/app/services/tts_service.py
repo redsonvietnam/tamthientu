@@ -2,9 +2,16 @@ import asyncio
 import base64
 import os
 import tempfile
+from typing import Literal
 
 from app.config import get_settings
-from app.models.tts import TTSRequest, TTSResponse, TTSVoice
+from app.models.tts import (
+    SUPPORTED_VOICES,
+    TTSHealthResponse,
+    TTSRequest,
+    TTSResponse,
+    TTSVoice,
+)
 
 
 class TTSServiceError(Exception):
@@ -15,12 +22,23 @@ class TTSServiceError(Exception):
 
 
 class TTSService:
-    def __init__(self):
+    def __init__(self) -> None:
         self.settings = get_settings()
         self._voices_cache: list[TTSVoice] | None = None
 
+    def _validate_voice(self, voice: str) -> None:
+        """Validate that the voice is supported."""
+        if voice not in SUPPORTED_VOICES:
+            raise TTSServiceError(
+                "VOICE_NOT_SUPPORTED",
+                f"Voice '{voice}' is not supported. Supported voices: {', '.join(sorted(SUPPORTED_VOICES))}"
+            )
+
     async def synthesize(self, request: TTSRequest) -> TTSResponse:
         """Synthesize text to speech using edge-tts CLI"""
+        # Validate voice before calling edge-tts
+        self._validate_voice(request.voice)
+
         tmp_path = None
         try:
             # Create temp file
@@ -138,7 +156,7 @@ class TTSService:
             voice_id = parts[0]
             # Parse locale and gender from parentheses
             locale = "vi-VN"
-            gender: TTSVoice['gender'] = "neutral"  # noqa: UP037
+            gender: Literal["female", "male", "neutral"] = "neutral"
             name = voice_id
 
             # Try to extract more info from the line
@@ -172,9 +190,9 @@ class TTSService:
 
         return voices
 
-    def health_check(self) -> dict:
-        return {
-            "status": "ok",
-            "service": "tts",
-            "default_voice": self.settings.default_voice,
-        }
+    def health_check(self) -> TTSHealthResponse:
+        return TTSHealthResponse(
+            status="ok",
+            service="tts",
+            default_voice=self.settings.default_voice,
+        )

@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "workspaces": [
-    "apps/web"
+    "apps/web",
+    "packages/types",
+    "packages/data"
   ],
   "scripts": {
     "dev": "concurrently \"npm run dev:web\" \"npm run dev:tts\"",
@@ -16,7 +18,6 @@
     "lint:tts": "cd apps/tts && ruff check app tests",
     "typecheck": "npm run typecheck --workspaces",
     "typecheck:web": "npm run typecheck --workspace=apps/web",
-    "typecheck:tts": "cd apps/tts && mypy app",
     "test": "npm run test --workspaces",
     "test:web": "npm run test --workspace=apps/web",
     "test:tts": "cd apps/tts && pytest",

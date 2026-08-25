@@ -51,7 +51,21 @@ async def test_tts_endpoint_error_handling():
             })
             assert response.status_code == 500
             data = response.json()
-            # FastAPI wraps error responses in 'detail'
-            assert "detail" in data
-            assert "error" in data["detail"]
-            assert data["detail"]["error"]["code"] == "TTS_FAILED"
+            assert "error" in data
+            assert data["error"]["code"] == "TTS_FAILED"
+
+
+@pytest.mark.asyncio
+async def test_tts_invalid_voice():
+    """Test that invalid voice returns 400 with VOICE_NOT_SUPPORTED error"""
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post("/api/tts", json={
+            "text": "Test",
+            "voice": "invalid-voice"
+        })
+        assert response.status_code == 400
+        data = response.json()
+        assert "error" in data
+        assert data["error"]["code"] == "VOICE_NOT_SUPPORTED"
+        assert "invalid-voice" in data["error"]["message"]

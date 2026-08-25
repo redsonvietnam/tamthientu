@@ -4,8 +4,9 @@
     "outDir": "dist",
     "declaration": true,
     "declarationMap": true,
-    "rootDir": "src"
+    "rootDir": "../../",
+    "composite": true
   },
-  "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist", "**/*.test.ts"]
+  "include": ["src/**/*", "../types/**/*"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts", "../../apps/**/*"]
 }

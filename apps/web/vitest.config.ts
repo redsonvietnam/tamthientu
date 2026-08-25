@@ -10,8 +10,6 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@tamthientu/types': path.resolve(__dirname, '../../packages/types/src'),
-      '@tamthientu/data': path.resolve(__dirname, '../../packages/data/src'),
     },
   },
   test: {
