@@ -13,7 +13,8 @@
   "scripts": {
     "lint": "eslint . --ext ts --max-warnings 0",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "build": "tsc"
   },
   "devDependencies": {
     "typescript": "^5.4.0",
