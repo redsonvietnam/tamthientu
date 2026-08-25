@@ -1,0 +1,30 @@
+{
+  "name": "tamthientu-tts",
+  "version": "0.1.0",
+  "description": "Edge TTS backend for Tam Thiên Tự",
+  "scripts": {
+    "dev": "uvicorn app.main:app --reload --port 8001 --host 0.0.0.0",
+    "start": "uvicorn app.main:app --port 8001 --host 0.0.0.0",
+    "test": "pytest",
+    "lint": "ruff check app tests",
+    "format": "ruff format app tests",
+    "typecheck": "mypy app"
+  },
+  "dependencies": {
+    "fastapi": "^0.109.0",
+    "uvicorn": "^0.27.0",
+    "pydantic": "^2.5.0",
+    "pydantic-settings": "^2.1.0",
+    "python-multipart": "^0.0.6"
+  },
+  "devDependencies": {
+    "pytest": "^7.4.0",
+    "pytest-asyncio": "^0.23.0",
+    "httpx": "^0.26.0",
+    "ruff": "^0.1.0",
+    "mypy": "^1.8.0"
+  },
+  "engines": {
+    "python": ">=3.11"
+  }
+}

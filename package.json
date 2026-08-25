@@ -1,0 +1,33 @@
+{
+  "name": "tamthientu",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/web"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:web\" \"npm run dev:tts\"",
+    "dev:web": "npm run dev --workspace=apps/web",
+    "dev:tts": "cd apps/tts && python -m uvicorn app.main:app --reload --port 8001 --host 0.0.0.0",
+    "build": "npm run build --workspaces",
+    "build:web": "npm run build --workspace=apps/web",
+    "lint": "npm run lint --workspaces",
+    "lint:web": "npm run lint --workspace=apps/web",
+    "lint:tts": "cd apps/tts && ruff check app tests",
+    "typecheck": "npm run typecheck --workspaces",
+    "typecheck:web": "npm run typecheck --workspace=apps/web",
+    "typecheck:tts": "cd apps/tts && mypy app",
+    "test": "npm run test --workspaces",
+    "test:web": "npm run test --workspace=apps/web",
+    "test:tts": "cd apps/tts && pytest",
+    "format": "prettier --write \"**/*.{ts,tsx,json,md,py}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,json,md,py}\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "prettier": "^3.2.5"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
