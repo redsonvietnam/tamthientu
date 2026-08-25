@@ -1,0 +1,20 @@
+// 1. Liệt kê tất cả voice có sẵn
+const voices = speechSynthesis.getVoices();
+console.table(voices.map(v => ({name: v.name, lang: v.lang, local: v.localService, default: v.default})));
+
+// 2. Tìm voice Việt Nam
+const viVoices = voices.filter(v => v.lang.startsWith('vi') || /viet/i.test(v.name));
+console.log('Voice tiếng Việt:', viVoices);
+
+// 3. Test đọc với voice đầu tiên tìm được
+if (viVoices.length) {
+  const u = new SpeechSynthesisUtterance("Xin chào, đây là giọng đọc tiếng Việt. Thiên, trời.");
+  u.lang = "vi-VN";
+  u.voice = viVoices[0];
+  u.rate = 0.9;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+  console.log('Đang đọc với:', viVoices[0].name);
+} else {
+  console.log('KHÔNG CÓ voice tiếng Việt nào');
+}

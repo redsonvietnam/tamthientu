@@ -1,0 +1,597 @@
+tôi muốn đọc TTS tiếng việt (vi) "<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tam Thiên Tự • Karaoke Hán Việt</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700;900&family=Noto+Serif:ital,wght@0,600;0,700;0,900;1,600&family=Zilla+Slab:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+*{box-sizing:border-box}
+:root{
+  --paper:#f1e7cf;--paper2:#e9dbb9;--ink:#241d15;--ink-soft:#54493a;
+  --seal:#a3312a;--seal-dark:#7c221d;--gold:#a9791f;--jade:#2f6b52;
+  --indigo:#3a4a7a;--line:#cdbb92;--card:#faf3e2;--shadow:rgba(36,29,21,.18);
+}
+body{
+  margin:0;color:var(--ink);font-family:'Zilla Slab',Georgia,serif;
+  background:
+    radial-gradient(1200px 500px at 50% -120px, #fff8e6 0%, transparent 60%),
+    repeating-linear-gradient(0deg, rgba(169,121,31,.035) 0 2px, transparent 2px 4px),
+    var(--paper);
+  min-height:100vh;
+}
+.app{max-width:1320px;margin:auto;padding:30px 18px 70px}
+
+/* ---- HERO ---- */
+.hero{position:relative;text-align:center;padding:18px 10px 30px}
+.kicker{font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:700;letter-spacing:.28em;color:var(--gold);text-transform:uppercase}
+.seal{
+  width:96px;height:96px;margin:14px auto 6px;border-radius:10px;background:var(--seal);
+  display:flex;align-items:center;justify-content:center;box-shadow:0 10px 26px var(--shadow), inset 0 0 0 2px rgba(255,255,255,.18);
+  transform:rotate(-2deg);
+}
+.seal span{font-family:'Noto Serif TC',serif;font-weight:900;font-size:2.4rem;color:#f4e6c9;line-height:1;writing-mode:vertical-rl}
+h1{margin:8px 0 2px;font-family:'Noto Serif',serif;font-weight:900;font-style:italic;font-size:clamp(1.9rem,4.4vw,3.1rem);color:var(--seal-dark)}
+.subtitle{margin:6px auto 0;color:var(--ink-soft);max-width:680px;font-size:1rem}
+
+/* ---- TOOLBAR ---- */
+.toolbar{
+  position:sticky;top:10px;z-index:20;display:flex;flex-wrap:wrap;gap:9px;
+  justify-content:center;align-items:center;padding:13px;margin:0 auto 20px;max-width:1150px;
+  background:rgba(250,243,226,.96);backdrop-filter:blur(10px);
+  border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 30px var(--shadow)
+}
+button,select{
+  border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--ink);
+  padding:9px 14px;font:600 .88rem 'Zilla Slab',serif;cursor:pointer;
+}
+button{transition:.15s}
+button.primary{background:var(--seal);border-color:var(--seal-dark);color:#fbeed4;font-weight:700}
+button.mode.active{background:var(--jade);border-color:#1f4d3a;color:#eef7f0}
+button.green{background:var(--jade);border-color:#1f4d3a;color:#eef7f0}
+button.warn{background:#c98a1d;border-color:#9c6a10;color:#fff5df}
+button:hover{filter:brightness(.96);transform:translateY(-1px)}
+button:active{transform:translateY(0)}
+.control-group{display:flex;align-items:center;gap:7px;padding:4px 9px;background:#e9dbb9;border-radius:9px}
+.control-group label{font-family:'JetBrains Mono',monospace;font-size:.72rem;font-weight:700;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.04em}
+input[type=range]{width:96px;accent-color:var(--seal)}
+.toolbar .sep{width:1px;align-self:stretch;background:var(--line);margin:2px 2px}
+
+/* ---- STATUS BAR ---- */
+.status{
+  display:flex;justify-content:center;gap:22px;flex-wrap:wrap;margin:0 0 20px;
+  color:var(--ink-soft);font-size:.92rem;font-family:'JetBrains Mono',monospace
+}
+.status strong{color:var(--ink);font-family:'Zilla Slab',serif;font-weight:700;font-size:1.02rem}
+.voice-warning{
+  display:none;max-width:760px;margin:0 auto 20px;padding:11px 16px;border-radius:10px;
+  background:#fbe6d4;border:1px solid #d99a4e;color:#6b3d0f;font-size:.88rem;text-align:center;
+}
+.voice-warning.show{display:block}
+
+/* ---- TABLE VIEW ---- */
+.block{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:16px;margin-bottom:20px;box-shadow:0 6px 22px var(--shadow)
+}
+.block-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 4px 12px}
+.block-title{font-weight:700;color:var(--seal-dark);font-size:1.05rem}
+.block-count{font-family:'JetBrains Mono',monospace;font-size:.74rem;color:var(--ink-soft)}
+
+.table-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0;table-layout:fixed}
+th,td{text-align:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 5px}
+th:last-child,td:last-child{border-right:0}
+tr:last-child td,tr:last-child th{border-bottom:0}
+th.row-label{width:110px;background:var(--paper2);color:var(--ink-soft);font-family:'JetBrains Mono',monospace;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+td{cursor:pointer;transition:.16s}
+td:hover{background:#fff2d6!important}
+.hanzi td{font-family:"Noto Serif TC",serif;font-size:2.5rem;font-weight:900;color:#c3b389;background:#f6efdc}
+.pinyin td{font-family:'JetBrains Mono',monospace;font-size:.95rem;font-weight:700;color:var(--indigo);background:#eef1fa;opacity:.55}
+.hanviet td{font-family:'Noto Serif',serif;font-size:1.2rem;font-weight:700;font-style:italic;color:#a89873}
+.meaning td{font-size:1.05rem;font-weight:600;color:#c3b389;background:#f6efdc}
+.english td{font-family:'JetBrains Mono',monospace;font-size:.82rem;font-weight:600;color:var(--indigo);opacity:.55}
+.emoji td{font-size:1.7rem;filter:grayscale(1);opacity:.28;background:#f6efdc}
+
+td.active{position:relative;background:#ffe8a8!important;box-shadow:inset 0 0 0 3px var(--seal);color:var(--seal-dark)!important;transform:scale(1.02);z-index:2}
+.hanzi td.active{font-size:2.8rem}
+td.passed{filter:none!important;opacity:1!important}
+.hanzi td.passed{color:var(--ink)}
+.pinyin td.passed{color:var(--indigo);opacity:1}
+.hanviet td.passed{color:var(--seal-dark)}
+.meaning td.passed{color:#7a5a1c}
+.english td.passed{color:var(--indigo);opacity:1}
+.emoji td.passed{opacity:.9}
+
+/* ---- FLASHCARD VIEW ---- */
+.card-nav{display:flex;justify-content:space-between;align-items:center;max-width:1150px;margin:0 auto 16px}
+.card-nav .block-title{font-size:1.15rem}
+.deck{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:16px;max-width:1150px;margin:0 auto 20px;perspective:1400px
+}
+@media(max-width:900px){.deck{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:520px){.deck{grid-template-columns:1fr}}
+
+.flashcard{height:220px;cursor:pointer}
+.flashcard .inner{
+  position:relative;width:100%;height:100%;transition:transform .5s cubic-bezier(.4,.2,.2,1);
+  transform-style:preserve-3d;border-radius:16px;box-shadow:0 8px 22px var(--shadow)
+}
+.flashcard.flipped .inner{transform:rotateY(180deg)}
+.face{
+  position:absolute;inset:0;backface-visibility:hidden;border-radius:16px;border:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;background:var(--card)
+}
+.face.front .hz{font-family:"Noto Serif TC",serif;font-size:3.4rem;font-weight:900;color:var(--ink)}
+.face.front .py{font-family:'JetBrains Mono',monospace;font-size:.95rem;font-weight:700;color:var(--indigo)}
+.face.back{transform:rotateY(180deg);background:#fff3d9}
+.face.back .hv{font-family:'Noto Serif',serif;font-style:italic;font-weight:700;font-size:1.5rem;color:var(--seal-dark)}
+.face.back .mn{font-size:1.1rem;font-weight:600;color:var(--ink-soft)}
+.face.back .en{font-family:'JetBrains Mono',monospace;font-size:.8rem;color:var(--indigo)}
+.face .em{font-size:1.9rem;opacity:.85}
+.face .num{position:absolute;top:8px;left:11px;font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--ink-soft);opacity:.55}
+
+.flashcard.active .inner{box-shadow:0 0 0 3px var(--seal), 0 10px 26px var(--shadow)}
+.flashcard.passed .face.front{background:#f2e6c4}
+.hint{text-align:center;color:var(--ink-soft);font-size:.82rem;margin:6px 0 26px;font-family:'JetBrains Mono',monospace}
+
+.view{display:none}
+.view.show{display:block}
+
+@media(max-width:700px){
+  .app{padding:18px 10px 40px}.toolbar{position:static}
+  .block{padding:9px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hero">
+    <div class="kicker">Học chữ Hán • nghe • nhìn • lặp lại</div>
+    <div class="seal"><span>三千字</span></div>
+    <h1>Tam Thiên Tự — Karaoke</h1>
+    <div class="subtitle">Hán → Hán Việt → Nghĩa Việt, đọc bằng giọng tiếng Việt. Chọn xem theo bảng hoặc theo thẻ lật, 8 chữ mỗi lượt.</div>
+  </header>
+
+  <section class="toolbar">
+    <button class="primary" id="playBtn" onclick="togglePlay()">▶ Bắt đầu</button>
+    <button onclick="prevStep()">← Lùi</button>
+    <button onclick="nextStep()">Tiếp →</button>
+    <button onclick="resetKaraoke()">↺ Từ đầu</button>
+    <div class="sep"></div>
+    <button class="mode active" id="tableModeBtn" onclick="setViewMode('table')">▦ Bảng</button>
+    <button class="mode" id="cardModeBtn" onclick="setViewMode('card')">▢ Thẻ lật</button>
+    <div class="sep"></div>
+    <button class="green" id="soundBtn" onclick="toggleSound()">🔊 TTS tiếng Việt</button>
+    <button onclick="testVietnameseVoice()">🎙️ Thử giọng Việt</button>
+
+    <div class="control-group">
+      <label for="voiceSelect">Giọng</label>
+      <select id="voiceSelect"></select>
+    </div>
+    <div class="control-group">
+      <label for="rate">Tốc độ</label>
+      <input id="rate" type="range" min=".55" max="1.15" step=".05" value=".82">
+      <span id="rateValue">0.82×</span>
+    </div>
+    <div class="control-group">
+      <label for="pause">Nghỉ</label>
+      <select id="pause">
+        <option value="350">Ngắn</option>
+        <option value="700" selected>Vừa</option>
+        <option value="1100">Dài</option>
+      </select>
+    </div>
+  </section>
+
+  <div class="status">
+    <span>Đang học: <strong id="currentLabel">1 / 40</strong></span>
+    <span>Đọc: <strong id="currentText">Thiên — trời</strong></span>
+  </div>
+
+  <div class="voice-warning" id="voiceWarning">
+    ⚠️ Trình duyệt/máy của bạn chưa có giọng đọc tiếng Việt (vi-VN) cài sẵn, nên hệ thống không thể tự đọc chuẩn tiếng Việt.
+    Trên Windows/Chrome: cài thêm gói giọng nói tiếng Việt trong Cài đặt hệ thống → Trợ năng → Chuyển văn bản thành giọng nói.
+    Trên điện thoại: cài "Google Tiếng Việt" (Android) hoặc bật giọng tiếng Việt trong Cài đặt → Trợ năng (iOS).
+  </div>
+
+  <!-- TABLE VIEW -->
+  <main id="tableView" class="view show"></main>
+
+  <!-- FLASHCARD VIEW -->
+  <main id="cardView" class="view">
+    <div class="card-nav">
+      <button onclick="shiftBlock(-1)">← Khối trước</button>
+      <div class="block-title" id="cardBlockTitle">Khổ 1</div>
+      <button onclick="shiftBlock(1)">Khối sau →</button>
+    </div>
+    <div class="deck" id="deck"></div>
+    <div class="hint">Bấm vào thẻ để lật xem Hán Việt • Nghĩa • English</div>
+  </main>
+
+  <div class="help" style="text-align:center;color:var(--ink-soft);font-size:.82rem;margin-top:4px">
+    Mẹo: bấm trực tiếp vào một ô hoặc một thẻ để nhảy đến từ đó và nghe lại.
+  </div>
+</div>
+
+<script>
+/* [Hán Việt, Chữ Hán, Nghĩa Việt, Emoji, Pinyin, English] */
+const data = [
+["Thiên","天","trời","🌤️","tiān","Sky / Heaven"],
+["Địa","地","đất","🌍","dì","Earth / Ground"],
+["Cử","舉","cất","📦","jǔ","Raise / Lift"],
+["Tồn","存","còn","⏳","cún","Exist / Remain"],
+["Tử","子","con","👶","zǐ","Child / Son"],
+["Tôn","孫","cháu","🧒","sūn","Grandchild"],
+["Lục","六","sáu","6️⃣","liù","Six"],
+["Tam","三","ba","3️⃣","sān","Three"],
+["Gia","家","nhà","🏠","jiā","Home / Family"],
+["Quốc","國","nước","🇻🇳","guó","Country / Nation"],
+["Tiền","前","trước","⏩","qián","Front / Before"],
+["Hậu","後","sau","⏪","hòu","Back / Behind"],
+["Ngưu","牛","trâu","🐃","niú","Buffalo / Cow"],
+["Mã","馬","ngựa","🐎","mǎ","Horse"],
+["Cự","距","cựa","🐓","jù","Spur (rooster)"],
+["Nha","牙","răng","🦷","yá","Tooth"],
+["Vô","無","chẳng","🚫","wú","None / Without"],
+["Hữu","有","có","✅","yǒu","Have / Exist"],
+["Khuyển","犬","chó","🐕","quǎn","Dog"],
+["Dương","羊","dê","🐐","yáng","Goat / Sheep"],
+["Quy","歸","về","🏡","guī","Return"],
+["Tẩu","走","chạy","🏃","zǒu","Run / Walk"],
+["Bái","拜","lạy","🙏","bài","Worship / Bow"],
+["Quỳ","跪","quỳ","🧎","guì","Kneel"],
+["Khứ","去","đi","🚶","qù","Go / Leave"],
+["Lai","來","lại","🔙","lái","Come"],
+["Nữ","女","gái","👧","nǚ","Girl / Female"],
+["Nam","男","trai","👦","nán","Boy / Male"],
+["Đái","帶","đai","🎗️","dài","Belt / Strap"],
+["Quan","冠","mũ","👑","guān","Hat / Crown"],
+["Túc","足","đủ","💯","zú","Enough / Foot"],
+["Đa","多","nhiều","📈","duō","Many / Much"],
+["Ái","愛","yêu","❤️","ài","Love"],
+["Tăng","憎","ghét","😡","zēng","Hate"],
+["Thức","識","biết","💡","shí","Know / Recognize"],
+["Tri","知","hay","🧠","zhī","Knowledge / Wise"],
+["Mộc","木","cây","🌳","mù","Tree / Wood"],
+["Căn","根","rễ","🌱","gēn","Root"],
+["Dị","易","dễ","👌","yì","Easy"],
+["Nan","難","khó","🧩","nán","Difficult"]
+];
+
+const ROWS = [
+  ["hanzi","Chữ Hán",1],["pinyin","Pinyin",4],["hanviet","Hán Việt",0],
+  ["meaning","Nghĩa Việt",2],["english","English",5],["emoji","Icon",3]
+];
+const PER_BLOCK = 8;
+const NUM_BLOCKS = Math.ceil(data.length / PER_BLOCK);
+
+/* ---------------- build table view ---------------- */
+const tableView = document.getElementById("tableView");
+for(let start=0; start<data.length; start+=PER_BLOCK){
+  const chunk=data.slice(start,start+PER_BLOCK);
+  const block=document.createElement("section");
+  block.className="block";
+  block.id=`block-${Math.floor(start/PER_BLOCK)}`;
+
+  const head=document.createElement("div");
+  head.className="block-head";
+  head.innerHTML=`<div class="block-title">Khổ ${Math.floor(start/PER_BLOCK)+1}</div>
+                  <div class="block-count">Từ ${start+1}–${start+chunk.length}</div>`;
+  block.appendChild(head);
+
+  const wrap=document.createElement("div");
+  wrap.className="table-wrap";
+  const table=document.createElement("table");
+
+  ROWS.forEach(([cls,label,col])=>{
+    const tr=document.createElement("tr");
+    tr.className=cls;
+    const th=document.createElement("th");
+    th.className="row-label";
+    th.textContent=label;
+    tr.appendChild(th);
+
+    chunk.forEach((item,j)=>{
+      const index=start+j, td=document.createElement("td");
+      td.id=`${cls}-${index}`;
+      td.textContent=item[col];
+      td.dataset.index=index;
+      td.addEventListener("click",()=>jumpTo(index));
+      tr.appendChild(td);
+    });
+    table.appendChild(tr);
+  });
+  wrap.appendChild(table); block.appendChild(wrap); tableView.appendChild(block);
+}
+
+/* ---------------- build flashcard view ---------------- */
+const deckEl = document.getElementById("deck");
+const cardBlockTitle = document.getElementById("cardBlockTitle");
+
+function renderDeck(blockIndex){
+  deckEl.innerHTML="";
+  const start=blockIndex*PER_BLOCK;
+  const chunk=data.slice(start,start+PER_BLOCK);
+  cardBlockTitle.textContent=`Khổ ${blockIndex+1} — Từ ${start+1}–${start+chunk.length}`;
+
+  chunk.forEach((item,j)=>{
+    const index=start+j;
+    const card=document.createElement("div");
+    card.className="flashcard";
+    card.id=`card-${index}`;
+    card.innerHTML=`
+      <div class="inner">
+        <div class="face front">
+          <span class="num">${index+1}</span>
+          <div class="hz">${item[1]}</div>
+          <div class="py">${item[4]}</div>
+        </div>
+        <div class="face back">
+          <span class="num">${index+1}</span>
+          <div class="em">${item[3]}</div>
+          <div class="hv">${item[0]}</div>
+          <div class="mn">${item[2]}</div>
+          <div class="en">${item[5]}</div>
+        </div>
+      </div>`;
+    card.addEventListener("click",(e)=>{
+      card.classList.toggle("flipped");
+      jumpTo(index);
+    });
+    deckEl.appendChild(card);
+  });
+}
+
+/* ---------------- state ---------------- */
+let currentIndex=0, isPlaying=false, isSoundOn=true, viewMode="table";
+let timer=null, generation=0;
+const TTS_SERVER = "http://localhost:8001";
+const DEFAULT_VOICE = "vi-VN-HoaiMyNeural";
+
+const soundBtn=document.getElementById("soundBtn");
+const voiceWarning=document.getElementById("voiceWarning");
+const voiceSelect=document.getElementById("voiceSelect");
+
+/* ---------------- Edge TTS ---------------- */
+async function speakEdgeTTS(text, voice = DEFAULT_VOICE) {
+  try {
+    const resp = await fetch(`${TTS_SERVER}/tts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, voice })
+    });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const { audio, format } = await resp.json();
+    const audioEl = new Audio(`data:audio/${format};base64,${audio}`);
+    return new Promise((resolve, reject) => {
+      audioEl.onended = resolve;
+      audioEl.onerror = reject;
+      audioEl.play().catch(reject);
+    });
+  } catch (e) {
+    console.error("Edge TTS error:", e);
+    voiceWarning.textContent = "⚠️ Không kết nối được Edge TTS server (http://localhost:8001). Hãy chắc chắn server đang chạy.";
+    voiceWarning.classList.add("show");
+    throw e;
+  }
+}
+
+/* ---------------- view mode switching ---------------- */
+function setViewMode(mode){
+  viewMode=mode;
+  document.getElementById("tableView").classList.toggle("show",mode==="table");
+  document.getElementById("cardView").classList.toggle("show",mode==="card");
+  document.getElementById("tableModeBtn").classList.toggle("active",mode==="table");
+  document.getElementById("cardModeBtn").classList.toggle("active",mode==="card");
+  if(mode==="card") renderDeck(Math.floor(currentIndex/PER_BLOCK));
+  updateDisplay();
+}
+
+function shiftBlock(delta){
+  const cur=Math.floor(currentIndex/PER_BLOCK);
+  const next=Math.min(NUM_BLOCKS-1, Math.max(0, cur+delta));
+  currentIndex = next*PER_BLOCK;
+  cancelSpeech();
+  if(viewMode==="card") renderDeck(next);
+  updateDisplay();
+  if(isPlaying) speakCurrent();
+}
+
+/* ---------------- display ---------------- */
+function updateDisplay(){
+  ROWS.forEach(([cls])=>{
+    for(let i=0;i<data.length;i++){
+      const el=document.getElementById(`${cls}-${i}`);
+      if(!el)continue;
+      el.classList.remove("active","passed");
+      if(i<currentIndex)el.classList.add("passed");
+      if(i===currentIndex)el.classList.add("active");
+    }
+  });
+
+  if(viewMode==="card"){
+    const blockIndex=Math.floor(currentIndex/PER_BLOCK);
+    if(!document.getElementById(`card-${currentIndex}`)) renderDeck(blockIndex);
+    document.querySelectorAll(".flashcard").forEach(c=>c.classList.remove("active","passed"));
+    for(let i=blockIndex*PER_BLOCK;i<Math.min(data.length,(blockIndex+1)*PER_BLOCK);i++){
+      const c=document.getElementById(`card-${i}`);
+      if(!c)continue;
+      if(i<currentIndex) c.classList.add("passed");
+      if(i===currentIndex) c.classList.add("active");
+    }
+  }
+
+  document.getElementById("currentLabel").textContent=`${currentIndex+1} / ${data.length}`;
+  document.getElementById("currentText").textContent=`${data[currentIndex][0]} — ${data[currentIndex][2]}`;
+
+  if(viewMode==="table"){
+    const block=document.getElementById(`block-${Math.floor(currentIndex/PER_BLOCK)}`);
+    if(block) block.scrollIntoView({behavior:"smooth",block:"center"});
+  }else{
+    const card=document.getElementById(`card-${currentIndex}`);
+    if(card) card.scrollIntoView({behavior:"smooth",block:"center"});
+  }
+}
+
+/* ---------------- speech ---------------- */
+function cancelSpeech(){
+  generation++;
+  clearTimeout(timer);
+}
+
+async function speakCurrent(){
+  if(!isSoundOn || !isPlaying) return;
+
+  cancelSpeech();
+  const myGen=generation;
+  const item=data[currentIndex];
+  const text=`${item[0]}. ${item[2]}.`;
+  const voice = voiceSelect.value || DEFAULT_VOICE;
+
+  try {
+    await speakEdgeTTS(text, voice);
+  } catch (e) {
+    if(myGen!==generation || !isPlaying) return;
+  }
+
+  if(myGen!==generation || !isPlaying) return;
+  const pauseMs = Number(document.getElementById("pause").value);
+  timer=setTimeout(()=>{
+    if(myGen!==generation || !isPlaying) return;
+    currentIndex=(currentIndex+1)%data.length;
+    if(viewMode==="card"){
+      const bi=Math.floor(currentIndex/PER_BLOCK);
+      if(!document.getElementById(`card-${currentIndex}`)) renderDeck(bi);
+    }
+    updateDisplay();
+    speakCurrent();
+  }, pauseMs);
+}
+
+async function testVietnameseVoice(){
+  try {
+    const voice = voiceSelect.value || DEFAULT_VOICE;
+    await speakEdgeTTS("Xin chào. Đây là giọng đọc tiếng Việt Microsoft. Thiên, trời.", voice);
+    voiceWarning.classList.remove("show");
+  } catch (e) {
+    voiceWarning.classList.add("show");
+  }
+}
+
+/* ---------------- navigation ---------------- */
+function jumpTo(i){
+  cancelSpeech();
+  currentIndex=i;
+  updateDisplay();
+  if(isPlaying) speakCurrent();
+}
+function nextStep(){
+  cancelSpeech();
+  currentIndex=(currentIndex+1)%data.length;
+  if(viewMode==="card"){
+    const bi=Math.floor(currentIndex/PER_BLOCK);
+    if(!document.getElementById(`card-${currentIndex}`)) renderDeck(bi);
+  }
+  updateDisplay();
+  if(isPlaying) speakCurrent();
+}
+function prevStep(){
+  cancelSpeech();
+  currentIndex=(currentIndex-1+data.length)%data.length;
+  if(viewMode==="card"){
+    const bi=Math.floor(currentIndex/PER_BLOCK);
+    if(!document.getElementById(`card-${currentIndex}`)) renderDeck(bi);
+  }
+  updateDisplay();
+  if(isPlaying) speakCurrent();
+}
+function resetKaraoke(){
+  cancelSpeech();
+  currentIndex=0;
+  if(viewMode==="card") renderDeck(0);
+  updateDisplay();
+  if(isPlaying) speakCurrent();
+}
+
+function togglePlay(){
+  const b=document.getElementById("playBtn");
+  if(isPlaying){
+    isPlaying=false;
+    cancelSpeech();
+    b.textContent="▶ Tiếp tục";
+  }else{
+    isPlaying=true;
+    b.textContent="⏸ Tạm dừng";
+    speakCurrent();
+  }
+}
+
+function toggleSound(){
+  isSoundOn=!isSoundOn;
+  if(isSoundOn){
+    soundBtn.textContent="🔊 Edge TTS Việt";
+    soundBtn.className="green";
+    if(isPlaying) speakCurrent();
+  }else{
+    soundBtn.textContent="🔇 Tắt tiếng";
+    soundBtn.className="";
+    cancelSpeech();
+  }
+}
+
+/* ---------------- load voices list ---------------- */
+async function loadVoicesList(){
+  try {
+    const resp = await fetch(`${TTS_SERVER}/voices`);
+    const { voices } = await resp.json();
+    const lines = voices.split('\n').filter(l => l.includes('vi-VN'));
+    voiceSelect.innerHTML = "";
+    lines.forEach(line => {
+      const match = line.match(/vi-VN-\w+/);
+      if (match) {
+        const voiceName = match[0];
+        const o = document.createElement("option");
+        o.value = voiceName;
+        o.textContent = `🇻🇳 ${voiceName}`;
+        voiceSelect.appendChild(o);
+      }
+    });
+    if (voiceSelect.options.length === 0) {
+      const o = document.createElement("option");
+      o.value = DEFAULT_VOICE;
+      o.textContent = `🇻🇳 ${DEFAULT_VOICE}`;
+      voiceSelect.appendChild(o);
+    }
+    voiceSelect.value = DEFAULT_VOICE;
+  } catch (e) {
+    console.warn("Could not load voices list:", e);
+    const o = document.createElement("option");
+    o.value = DEFAULT_VOICE;
+    o.textContent = `🇻🇳 ${DEFAULT_VOICE}`;
+    voiceSelect.appendChild(o);
+    voiceSelect.value = DEFAULT_VOICE;
+  }
+}
+
+/* init */
+renderDeck(0);
+updateDisplay();
+loadVoicesList();
+
+/* Check server health on load */
+fetch(`${TTS_SERVER}/health`).then(r=>r.json()).then(d=>{
+  console.log("Edge TTS server:", d);
+  soundBtn.textContent="🔊 Edge TTS Việt";
+  soundBtn.className="green";
+  voiceWarning.classList.remove("show");
+}).catch(()=>{
+  soundBtn.textContent="⚠️ Server TTS chưa chạy";
+  soundBtn.className="warn";
+  voiceWarning.textContent="⚠️ Không kết nối được Edge TTS server. Hãy chạy: python -m uvicorn tts_server:app --port 8001 --host 0.0.0.0";
+  voiceWarning.classList.add("show");
+});
+</script>
+</body>
+</html>
