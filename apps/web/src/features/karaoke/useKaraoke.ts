@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Karaoke State Management Hook
  * Encapsulates all karaoke playback logic
  */
@@ -8,11 +8,28 @@ import {
   KaraokeState,
   KaraokeAction,
   HanCharacter,
-  LessonBlock,
 } from '@tamthientu/types';
 import { ttsClient } from '../tts/client';
 
 const CHARACTERS_PER_BLOCK = 8;
+const STORAGE_KEY = 'tamthientu-karaoke-progress';
+const STORAGE_VERSION = 1;
+
+interface LessonBlock {
+  id: string;
+  title: string;
+  order: number;
+  characters: HanCharacter[];
+}
+
+interface PersistedProgress {
+  version: number;
+  currentIndex: number;
+  isSoundOn: boolean;
+  rate: number;
+  pauseMs: number;
+  selectedVoice: string;
+}
 
 interface UseKaraokeOptions {
   characters: HanCharacter[];
@@ -22,6 +39,59 @@ interface UseKaraokeOptions {
   initialPauseMs?: number;
 }
 
+function loadPersistedProgress(): PersistedProgress | null {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) return null;
+
+    const parsed = JSON.parse(stored);
+
+    if (parsed.version !== STORAGE_VERSION) {
+      console.warn('Storage version mismatch');
+      return null;
+    }
+
+    if (
+      typeof parsed.currentIndex !== 'number' ||
+      typeof parsed.isSoundOn !== 'boolean' ||
+      typeof parsed.rate !== 'number' ||
+      typeof parsed.pauseMs !== 'number' ||
+      typeof parsed.selectedVoice !== 'string'
+    ) {
+      console.warn('Invalid storage schema');
+      return null;
+    }
+
+    return parsed;
+  } catch (error) {
+    console.warn('Failed to parse persisted progress:', error);
+    return null;
+  }
+}
+
+function saveProgress(progress: PersistedProgress): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch (error) {
+    console.warn('Failed to save progress:', error);
+  }
+}
+
+function clearProgress(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    console.warn('Failed to clear progress:', error);
+  }
+}
+
+function normalizeIndex(index: number, length: number): number {
+  if (length === 0) return 0;
+  if (index < 0) return 0;
+  if (index >= length) return length - 1;
+  return index;
+}
+
 export function useKaraoke({
   characters,
   blocks,
@@ -29,23 +99,45 @@ export function useKaraoke({
   initialRate = 0.82,
   initialPauseMs = 700,
 }: UseKaraokeOptions) {
+  const persisted = loadPersistedProgress();
+  const initialIndex = persisted
+    ? normalizeIndex(persisted.currentIndex, characters.length)
+    : 0;
+
   const [state, setState] = useState<KaraokeState>({
-    currentIndex: 0,
+    currentIndex: initialIndex,
     isPlaying: false,
-    isSoundOn: true,
+    isSoundOn: persisted?.isSoundOn ?? true,
     viewMode: 'table',
-    currentBlockIndex: 0,
-    rate: initialRate,
-    pauseMs: initialPauseMs,
-    selectedVoice: initialVoice,
+    currentBlockIndex: Math.floor(initialIndex / CHARACTERS_PER_BLOCK),
+    rate: persisted?.rate ?? initialRate,
+    pauseMs: persisted?.pauseMs ?? initialPauseMs,
+    selectedVoice: persisted?.selectedVoice ?? initialVoice,
   });
 
   const generationRef = useRef(0);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const dispatchRef = useRef<(action: KaraokeAction) => void>();
+  const isMountedRef = useRef(true);
 
   const currentBlockIndex = Math.floor(state.currentIndex / CHARACTERS_PER_BLOCK);
   const currentCharacter = characters[state.currentIndex];
+  const isLastItem = state.currentIndex === characters.length - 1;
+
+  // Persist progress when relevant state changes
+  useEffect(() => {
+    if (!isMountedRef.current) return;
+
+    const progress: PersistedProgress = {
+      version: STORAGE_VERSION,
+      currentIndex: state.currentIndex,
+      isSoundOn: state.isSoundOn,
+      rate: state.rate,
+      pauseMs: state.pauseMs,
+      selectedVoice: state.selectedVoice,
+    };
+    saveProgress(progress);
+  }, [state.currentIndex, state.isSoundOn, state.rate, state.pauseMs, state.selectedVoice]);
 
   const cancelSpeech = useCallback(() => {
     generationRef.current++;
@@ -67,22 +159,30 @@ export function useKaraoke({
         case 'PAUSE':
           nextState.isPlaying = false;
           break;
-        case 'NEXT':
-          nextState.currentIndex = (prev.currentIndex + 1) % characters.length;
-          nextState.currentBlockIndex = Math.floor(nextState.currentIndex / CHARACTERS_PER_BLOCK);
+        case 'NEXT': {
+          if (prev.currentIndex < characters.length - 1) {
+            nextState.currentIndex = prev.currentIndex + 1;
+            nextState.currentBlockIndex = Math.floor(nextState.currentIndex / CHARACTERS_PER_BLOCK);
+          }
           break;
-        case 'PREVIOUS':
-          nextState.currentIndex = (prev.currentIndex - 1 + characters.length) % characters.length;
-          nextState.currentBlockIndex = Math.floor(nextState.currentIndex / CHARACTERS_PER_BLOCK);
+        }
+        case 'PREVIOUS': {
+          if (prev.currentIndex > 0) {
+            nextState.currentIndex = prev.currentIndex - 1;
+            nextState.currentBlockIndex = Math.floor(nextState.currentIndex / CHARACTERS_PER_BLOCK);
+          }
           break;
+        }
         case 'RESET':
           nextState.currentIndex = 0;
           nextState.currentBlockIndex = 0;
           break;
-        case 'JUMP_TO':
-          nextState.currentIndex = action.payload;
-          nextState.currentBlockIndex = Math.floor(action.payload / CHARACTERS_PER_BLOCK);
+        case 'JUMP_TO': {
+          const targetIndex = normalizeIndex(action.payload, characters.length);
+          nextState.currentIndex = targetIndex;
+          nextState.currentBlockIndex = Math.floor(targetIndex / CHARACTERS_PER_BLOCK);
           break;
+        }
         case 'SET_VOICE':
           nextState.selectedVoice = action.payload;
           break;
@@ -131,14 +231,23 @@ export function useKaraoke({
 
     if (myGen !== generationRef.current || !state.isPlaying) return;
 
+    // At last item: stop auto-advance
+    if (isLastItem) {
+      // Auto-pause at the end
+      dispatchRef.current?.({ type: 'PAUSE' });
+      return;
+    }
+
     timeoutRef.current = setTimeout(() => {
       if (myGen !== generationRef.current || !state.isPlaying) return;
       dispatchRef.current?.({ type: 'NEXT' });
     }, state.pauseMs);
-  }, [state.isSoundOn, state.isPlaying, state.selectedVoice, state.pauseMs, currentCharacter]);
+  }, [state.isSoundOn, state.isPlaying, state.selectedVoice, state.pauseMs, currentCharacter, isLastItem]);
 
   // Auto-speak when playing state changes or index changes
   useEffect(() => {
+    if (!isMountedRef.current) return;
+
     if (state.isPlaying) {
       speakCurrent();
     } else {
@@ -149,8 +258,26 @@ export function useKaraoke({
 
   // Cleanup on unmount
   useEffect(() => {
-    return () => cancelSpeech();
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      cancelSpeech();
+    };
   }, [cancelSpeech]);
+
+  // Handle character changes (dataset changes)
+  useEffect(() => {
+    // Normalize current index if dataset changed
+    const normalizedIndex = normalizeIndex(state.currentIndex, characters.length);
+    if (normalizedIndex !== state.currentIndex) {
+      setState((prev) => ({
+        ...prev,
+        currentIndex: normalizedIndex,
+        currentBlockIndex: Math.floor(normalizedIndex / CHARACTERS_PER_BLOCK),
+      }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [characters.length]);
 
   const actions = {
     play: () => dispatch({ type: 'PLAY' }),
@@ -166,12 +293,18 @@ export function useKaraoke({
     toggleSound: () => dispatch({ type: 'TOGGLE_SOUND' }),
     setViewMode: (mode: 'table' | 'card') => dispatch({ type: 'SET_VIEW_MODE', payload: mode }),
     shiftBlock: (delta: number) => dispatch({ type: 'SHIFT_BLOCK', payload: delta }),
+    clearProgress: () => {
+      clearProgress();
+      dispatch({ type: 'RESET' });
+    },
   };
 
   return {
     state,
     currentCharacter,
     currentBlockIndex,
+    isLastItem,
     actions,
+    dispatch,
   };
 }

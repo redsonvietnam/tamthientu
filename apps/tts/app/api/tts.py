@@ -1,6 +1,6 @@
+
 from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
-from typing import Union
 
 from app.models.tts import TTSErrorResponse, TTSRequest, TTSResponse
 from app.services.tts_service import TTSService, TTSServiceError
@@ -18,7 +18,7 @@ tts_service = TTSService()
         503: {"model": TTSErrorResponse},
     }
 )
-async def synthesize(request: TTSRequest) -> Union[TTSResponse, JSONResponse]:
+async def synthesize(request: TTSRequest) -> TTSResponse | JSONResponse:
     try:
         return await tts_service.synthesize(request)
     except TTSServiceError as e:

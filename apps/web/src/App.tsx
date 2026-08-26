@@ -6,6 +6,7 @@ import { VoiceWarning } from './components/tts/VoiceWarning';
 import { TableView } from './components/karaoke/TableView';
 import { FlashcardView } from './components/flashcards/FlashcardView';
 import { useKaraoke } from './features/karaoke/useKaraoke';
+import { useKeyboardShortcuts, useInputFocus } from './features/karaoke/useKeyboardShortcuts';
 import { characters, blocks } from '@tamthientu/data';
 import { ttsClient } from './features/tts/client';
 
@@ -20,6 +21,17 @@ function App() {
 
   const [voiceWarning, setVoiceWarning] = useState<{ visible: boolean; message?: string }>({
     visible: false,
+  });
+
+  const isInputFocused = useInputFocus();
+  const { state, actions, dispatch, currentCharacter, currentBlockIndex } = karaoke;
+
+  // Keyboard shortcuts
+  useKeyboardShortcuts({
+    enabled: true,
+    onAction: (action) => dispatch(action),
+    isPlaying: state.isPlaying,
+    isInputFocused,
   });
 
   // Check TTS server health on mount
@@ -39,13 +51,6 @@ function App() {
       });
     return () => { mounted = false; };
   }, []);
-
-  const {
-    state,
-    currentCharacter,
-    currentBlockIndex,
-    actions,
-  } = karaoke;
 
   const handleTestVoice = async () => {
     try {

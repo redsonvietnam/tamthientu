@@ -1,6 +1,6 @@
+
 from fastapi import APIRouter, status
 from fastapi.responses import JSONResponse
-from typing import Union
 
 from app.models.tts import TTSVoicesResponse
 from app.services.tts_service import TTSService, TTSServiceError
@@ -10,7 +10,7 @@ tts_service = TTSService()
 
 
 @router.get("/voices", response_model=TTSVoicesResponse)
-async def list_voices() -> Union[TTSVoicesResponse, JSONResponse]:
+async def list_voices() -> TTSVoicesResponse | JSONResponse:
     try:
         voices = await tts_service.list_voices()
         return TTSVoicesResponse(voices=voices)
